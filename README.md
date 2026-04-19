@@ -5,6 +5,9 @@
 
 **An open hardware specification for decentralized, high-bandwidth compute-attached memory.**
 
+![XMM Concept Render](assets/xmm_render.png)
+
+
 ## Motivation
 
 Modern mainstream and high-end desktop platforms are hitting the "Memory Wall." As CPU core counts increase, standard parallel dual-channel DDR interfaces struggle to provide enough memory bandwidth without extreme signal routing complexity on the motherboard. Meanwhile, High-Bandwidth Memory (HBM) remains cost-prohibitive and lacks the modularity crucial to consumer electronics and PC building. 
