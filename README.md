@@ -24,6 +24,7 @@ Modern mainstream and high-end desktop platforms are hitting the "Memory Wall." 
 ## Project Structure
 
 * [`SPECIFICATION.md`](SPECIFICATION.md) - The core technical whitepaper and architectural specification draft.
+* [`FAQ.md`](FAQ.md) - Frequently Asked Questions and technical debates regarding the architecture.
 * [`CONTRIBUTING.md`](CONTRIBUTING.md) - Guidelines for how to submit an RFC (Request for Comments) or contribute to this specification.
 * [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) - Community rules.
 * `.github/ISSUE_TEMPLATE/` - Templates for proposing changes.
