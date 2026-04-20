@@ -5,8 +5,6 @@
 
 **An open hardware specification for decentralized, high-bandwidth compute-attached memory.**
 
-![XMM Concept Render](assets/xmm_render.png)
-
 
 ## Motivation
 
@@ -24,6 +22,7 @@ Modern mainstream and high-end desktop platforms are hitting the "Memory Wall." 
 ## Project Structure
 
 * [`SPECIFICATION.md`](SPECIFICATION.md) - The core technical whitepaper and architectural specification draft.
+* [`XMM_NATIVE_CPU_ANALYSIS.md`](XMM_NATIVE_CPU_ANALYSIS.md) - Deep dive analysis into the economics and architectural benefits of a DDR-free CPU.
 * [`FAQ.md`](FAQ.md) - Frequently Asked Questions and technical debates regarding the architecture.
 * [`CONTRIBUTING.md`](CONTRIBUTING.md) - Guidelines for how to submit an RFC (Request for Comments) or contribute to this specification.
 * [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) - Community rules.
