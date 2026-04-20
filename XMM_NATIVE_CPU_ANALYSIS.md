@@ -1,66 +1,112 @@
-# Analyse: XMM-Native CPU-Architektur (DDR-freies Computing)
+# XMM-Native CPU Architecture: DDR-Free Computing
 
-Dieses Dokument spezifiziert die Architektur, wirtschaftlichen Parameter und Leistungsmerkmale einer Prozessorgeneration, die traditionelle parallele Speicherschnittstellen (DDR4/DDR5) vollständig durch serielle (PCIe/CXL) **XMM-Links** ersetzt.
+> **Document ID:** XMM-WP-2026-002  
+> **Version:** 1.0  
+> **Date:** April 2026  
+> **Author:** Benjamin Leimer (Vienna, Austria)  
+> **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)  
+> **Repository:** [github.com/Luiguard/XMM-Standard](https://github.com/Luiguard/XMM-Standard)  
+> **Parent Specification:** [XMM Architecture Specification v0.1 (XMM-WP-2026-001)](SPECIFICATION.md)
+
+## Abstract
+
+This whitepaper specifies the architecture, economic parameters, and performance characteristics of a processor generation that completely replaces traditional parallel memory interfaces (DDR4/DDR5) with serial (PCIe/CXL) **XMM links**. We analyze the silicon, cost, thermal, and validation impacts of removing the Integrated Memory Controller (IMC) from the CPU die and demonstrate how the reclaimed resources enable dramatically expanded on-die cache, GPU compute, and NPU capacity — positioning XMM-native processors as the foundation for consumer-grade local AI inference at scale.
 
 ---
 
-## 1. Wegfall des DDR-Controllers (IMC) und der Speicherschnittstelle
+## 1. Removal of the DDR Controller (IMC) and Memory Interface
 
-Der Verzicht auf den Integrated Memory Controller (IMC) und die dazugehörigen parallelen Physical Layers (PHYs) revolutioniert das CPU-Package-Design:
+Eliminating the Integrated Memory Controller (IMC) and its associated parallel Physical Layers (PHYs) fundamentally transforms CPU package design:
 
-*   **Siliziumfläche (Die-Area):** IMC und DDR-PHYs belegen in modernen Prozessoren gut 10 bis 15 % der Die-Fläche (oder eines dedizierten IO-Dies). Der Wegfall schafft sofort massiven Platz für andere Logikschaltungen.
-*   **Package-Pins:** Ein Dual-Channel DDR5-Interface beansprucht hunderte physische Pins (Daten, Addressing, Ground, VDDQ). Eine serielle PCIe 6.0 x16 Anbindung ist weitaus kompakter. Dies erlaubt entweder eine deutliche Verkleinerung des CPU-Sockels oder die Reallokation dieser Pins für mehr PCIe-Lanes und eine extrem saubere Power-Delivery (Stromversorgung).
-*   **Stromverbrauch & Thermik:** DDR-PHYs sind berüchtigt für konstanten Power-Draw (DDR-Signaling erzwingt hohe Treiberströme auf parallelen Leitungen). Die Verlagerung der RAM-Taktung in den fernen Controller (OBMC) auf das XMM-Modul senkt den Basisverbrauch der CPU (Package Power) um schätzungsweise 5 bis 15 Watt. Die starken thermischen Hotspots an den Rändern des CPU-Dies, wo die DDR-PHYs liegen, entfallen.
-*   **Validierungsaufwand:** Das extrem anfällige Signal-Integritäts-Design für hunderte DRAM-Traces (Längenabgleich, Crosstalk-Vermeidung) entfällt komplett. Da das Signal standardisiert nach PCIe/CXL verpackt wird, entfallen langwierige JEDEC-Timing-Analysen für die CPU.
+*   **Silicon Area (Die Area):** The IMC and DDR PHYs occupy approximately 10–15% of the die area (or a dedicated I/O die) in modern processors. Their removal immediately frees substantial silicon real estate for other logic blocks.
+*   **Package Pins:** A dual-channel DDR5 interface consumes hundreds of physical pins (data, addressing, ground, VDDQ). A serial PCIe 6.0 x16 connection is vastly more compact. This enables either a significant reduction in CPU socket size or the reallocation of those pins for additional PCIe lanes and cleaner power delivery.
+*   **Power Consumption & Thermals:** DDR PHYs are notorious for constant power draw (DDR signaling demands high driver currents across parallel traces). Offloading RAM clocking to the remote On-Board Memory Controller (OBMC) on the XMM module reduces base CPU package power by an estimated 5–15 W. The severe thermal hotspots at the die edges, where DDR PHYs traditionally reside, are eliminated entirely.
+*   **Validation Effort:** The extremely fragile signal-integrity design process for hundreds of DRAM traces (length matching, crosstalk avoidance) is completely removed. Since signals are standardized as PCIe/CXL packets, the lengthy JEDEC timing analyses at the CPU level are no longer required.
 
-## 2. Strategische Weiternutzung der Die-Area
+## 2. Strategic Reallocation of Die Area
 
-Die physikalisch "befreite" Siliziumfläche im Prozessor wird architekturell neu zugewiesen, primär um Latenzen zu maskieren und lokale Recheneinheiten zu stärken:
+The physically liberated silicon area is architecturally reassigned, primarily to mask latency and strengthen local compute units:
 
-*   **Massiver L3-Cache (z.B. 128 MB – 256 MB):** Da serielle Protokolle (CXL) eine protokollbedingte höhere Basis-Latenz (ca. +60ns bis +90ns) im Vergleich zu nativem DDR5 aufweisen, muss die CPU ihre *Hit-Rate* drastisch erhöhen. Ein in das Basis-Die integrierter (oder 3D-gestapelter) L3-Cache von 128 MB fängt die Latenz ab. Für Workloads, die in den Cache passen (z.B. Games), wird die RAM-Latenz irrelevant.
-*   **Signifikant größere iGPU:** Bisherige integrierte GPUs (iGPUs) kranken am extremen Bandbreiten-Engpass von Dual-Channel DDR5 (~70 GB/s). Durch die serielle CXL-Schnittstelle der XMM-Module (z.B. PCIe 6.0 x16 liefert 256 GB/s) hat eine iGPU plötzlich die Speicherbandbreite einer dedizierten Workstation-GPU. Die durch den IMC freigewordene Fläche erlaubt die Integration von 2x oder 3x mehr Compute Units (CUs).
-*   **Skalierte NPU (Local AI):** Statt winziger 40-TOPS NPUs kann der Prozessor dedizierte Tensor-Cores beherbergen, die massive Matrix-Multiplikationen für LLMs auf Hardwareebene durchführen.
+*   **Massive L3 Cache (e.g., 128–256 MB):** Since serial protocols (CXL) introduce an inherent base latency penalty (~+60–90 ns) compared to native DDR5, the CPU must drastically increase its cache hit rate. A 128 MB L3 cache integrated into the base die (or 3D-stacked) absorbs this latency. For workloads that fit in cache (e.g., gaming), RAM latency becomes irrelevant.
+*   **Significantly Larger iGPU:** Current integrated GPUs suffer from the extreme bandwidth bottleneck of dual-channel DDR5 (~70 GB/s). Through the serial CXL interface of XMM modules (e.g., PCIe 6.0 x16 delivering 256 GB/s), an iGPU suddenly has the memory bandwidth of a dedicated workstation GPU. The area freed by the IMC removal permits the integration of 2–3× more Compute Units (CUs).
+*   **Scaled NPU (Local AI):** Instead of modest 40-TOPS NPUs, the processor can host dedicated tensor cores capable of performing massive matrix multiplications for LLMs directly in hardware.
 
-## 3. Kostenstruktur-Vergleich ("XMM-Native" vs. Klassisch)
+## 3. Cost Structure Comparison: XMM-Native vs. Traditional
 
-| Parameter | Klassische Architektur (Mit DDR5 IMC) | XMM-Native Architektur (CXL-SerDes only) | Impact auf Gesamt-BOM (Bill of Materials) |
+| Parameter | Traditional Architecture (DDR5 IMC) | XMM-Native Architecture (CXL SerDes Only) | Impact on Total BOM |
 | :--- | :--- | :--- | :--- |
-| **Die-Fläche (CPU)** | Hoher Platzbedarf durch IMC und PHYs. | Genutzt für L3-Cache (Fläche bleibt nominal gleich, Yields bei SRAM sind jedoch extrem hoch). | Kosten pro CPU-Die bleiben in etwa identisch, aber Wert für den Kunden steigt massiv (massiver Cache inkludiert). |
-| **Package-Kosten** | Sehr hoch (bis zu 12 Substrat-Layer für das komplexe Fan-Out der hunderte DDR-Pins). | Reduziert (serielles Fan-Out benötigt drastisch weniger Routing-Layer). | **Mittel** (-10 % beim Package). |
-| **Mainboard-Herstellung** | Extrem hoch (8-12 PCB-Layer, strenges Impedanz-Matching, hunderte Leiterbahnen (Snake-Routing)). | Drastische Reduktion (nur differentielle PCIe-Lanes vom CPU-Sockel zu XMM-Slots). | **Massiv!** Mainboard-Kosten halbieren sich annähernd. ATX verhält sich fast wie simple PCIe-Riser-Karten. |
-| **Validierung & BIOS** | QVL-Wahnsinn (hunderte RAM-Kits müssen vom Hersteller gepatcht und getrackt werden). | Standardisierte PCIe-Endpoint-Validierung. | Millioneneinsparungen im R&D. |
+| **Die Area (CPU)** | High footprint from IMC and PHYs. | Reallocated for L3 cache (nominal area unchanged; SRAM yields are exceptionally high). | Cost per CPU die remains roughly identical, but customer value increases massively (large cache included). |
+| **Package Cost** | Very high (up to 12 substrate layers for complex fan-out of hundreds of DDR pins). | Reduced (serial fan-out requires drastically fewer routing layers). | **Medium** (~10% package cost reduction). |
+| **Motherboard Manufacturing** | Extremely high (8–12 PCB layers, strict impedance matching, hundreds of snake-routed traces). | Drastic reduction (only differential PCIe lanes from CPU socket to XMM slots). | **Massive.** Motherboard costs reduced by approximately 40–50%. ATX boards approach the complexity of simple PCIe riser cards. |
+| **Validation & BIOS** | QVL nightmare (hundreds of RAM kits must be individually tested, patched, and tracked by the manufacturer). | Standardized PCIe endpoint validation. | Multi-million-dollar savings in R&D. |
 
-## 4. Boot-Architektur (Bootstrapping)
+## 4. Boot Architecture (Bootstrapping)
 
-Das System bootet nicht in herkömmlichen Hauptspeicher, was eine Änderung des Pre-EFI-Initialization (PEI) erfordert:
+The system does not boot into conventional main memory, requiring a modification of the Pre-EFI Initialization (PEI) flow:
 
-1.  **Cache-as-RAM (CAR):** Unmittelbar beim Anlegen der Primärspannung deklariert die Microcode-Firmware einen Abschnitt des riesigen 128 MB L3-Caches als temporären Arbeits- und Stack-Speicher.
-2.  **XMM-Link Initialisierung:** Aus diesem L3-CAR heraus triggert der SoC das PCIe/CXL Link-Training. Dieser physikalische Handshake auf den Serienbussen dauert nur wenige Millisekunden.
-3.  **Transaktion und Übergang:** Nach dem Link-Stattfinden wird der XMM-Speicher in den Unified Memory Space der CPU gemapped (Base Address Registers). Die CXL.mem Coherency-Engine übernimmt ab hier.
-4.  **Extrem reduziertes Boot-Zeiten:** DDR5-Systeme leiden oftmals unter minutenlangem "Memory Training" beim allerersten Boot, bei dem Impedanzen abgetastet werden. Das entfällt restlos! Boot-Zeiten (POST zu OS Loading) sinken theoretisch auf < 3 Sekunden brutto.
+1.  **Cache-as-RAM (CAR):** Immediately upon power-on, the microcode firmware designates a section of the large 128 MB L3 cache as temporary working and stack memory.
+2.  **XMM Link Initialization:** From within this L3 CAR environment, the SoC triggers PCIe/CXL link training. This physical handshake on the serial buses completes in a few milliseconds.
+3.  **Transition to Main Memory:** After successful link training, XMM memory is mapped into the CPU's unified memory address space via Base Address Registers (BARs). The CXL.mem coherency engine takes over from this point.
+4.  **Drastically Reduced Boot Times:** DDR5 systems frequently suffer from prolonged "memory training" sequences on first boot, during which impedances are calibrated. This is eliminated entirely. Boot times (POST to OS loading) theoretically drop to < 3 seconds.
 
-## 5. Leistungseinschätzung der XMM-Native NPU (150–600 TOPS)
+## 5. NPU Performance Projection (150–600 TOPS)
 
-Heutige Mobil-NPUs erreichen ~45 TOPS. Das Limit ist nicht das Silizium-Design, sondern die Speicher-Bandbreite und das thermische Budget.
-*   **Vektoren-Flaschenhals:** NPUs fressen Bandbreite. Ohne genug Bandbreite stehen die Tensor-Kerne still. Ein XMM Dual-Card System wirft der NPU **~512 GB/s** in den Rachen.
-*   **Power/Thermal Budget:** Durch Wegfall der 10 W Verlust der RAM-PHYs an den Die-Rändern können diese 10 Watt thermischer Envelope direkt in eine hochgetaktete NPU injiziert werden.
-*   **Schätzung:** Auf Consumer-Level sind echte **250 bis 400 TOPS** (INT8) möglich, die ohne Bandbreitenstarvation auskommen, was dieses System fähig machen würde, 70B Parameter LLMs als lokalen Desktop‑Hintergrunddienst laufen zu lassen.
+Current mobile NPUs achieve approximately 45 TOPS. The limiting factor is not silicon design capability, but memory bandwidth and thermal budget.
+*   **Bandwidth Bottleneck:** NPUs are bandwidth-hungry. Without sufficient bandwidth, tensor cores stall. A dual-card XMM system delivers approximately **512 GB/s** to the NPU.
+*   **Power/Thermal Budget:** The 5–15 W saved by removing DDR PHYs from the die edges can be directly reallocated to a high-clocked NPU within the same TDP envelope.
+*   **Projection:** At the consumer level, sustained **250–400 TOPS** (INT8) becomes realistic without bandwidth starvation, enabling 70B-parameter LLM inference as a local desktop background service.
 
-## 6. Wirtschaftliche Vorteile für Hersteller (OEMs / Integratoren)
+## 6. Economic Advantages for Manufacturers (OEMs / Integrators)
 
-*   **Drastisch vereinfachtes Board-Routing:** Wenn OEMs keine DDR-Memory-Traces mehr legen müssen, können sie Workstation-Mainboards auf billiger 6-Layer FR4-Basis bauen. Das senkt Material- und Yield-Probleme drastisch.
-*   **Skalierbarkeit:** Ein Platinen-Hersteller kann exakt dieselbe CPU-Infrastruktur nutzen, um Boards mit 1, 2, 4 oder 8 XMM-Slots zu entwerfen, da nur der CXL/PCIe-Switch oder Redrivers skaliert werden müssen (im Gegenteil zu Quad-Channel DDR-Layern, die fast physikalisch unmöglich auf ATX-Maße passen).
-*   **Verkürzte Time-to-Market:** Die Streichung von QVL-Speicherkorrekturn im BIOS spart massive manuelle Arbeit.
+*   **Drastically Simplified Board Routing:** Without DDR memory traces, OEMs can build workstation motherboards on inexpensive 6-layer FR4 substrates, drastically reducing material costs and yield issues.
+*   **Scalability:** A single board design infrastructure can support 1, 2, 4, or 8 XMM slots simply by scaling the CXL/PCIe switch or redrivers — unlike quad-channel DDR layers, which are nearly physically impossible to route on ATX-sized boards.
+*   **Shortened Time-to-Market:** Eliminating QVL memory compatibility lists and BIOS-level memory training patches removes a major manual validation bottleneck.
 
-## 7. Produktprofil einer zukünftigen "XMM-Native Consumer CPU"
+## 7. Reference Product Profile: XMM-Native Consumer CPU
 
-*   **Kerne:** 12 Core / 24 Thread Hybrid-Design
-*   **L3-Cache:** 192 MB (Unified, Zero-Latency on hit)
-*   **NPU:** 300 TOPS (für AI-Assistenten, Realtime-Translation, CoPilot)
-*   **iGPU:** 40 CUs Compute-Engine (auf PS5 Level, fähig zu 4K Gaming, da die VRAM-Bandbreite durch XMM gedeckt wird)
-*   **Speicheranbindung:** 2x PCIe 6.0 x16 Endpoints (unterstützt je ein XMM-Modul, total 512 GB/s Bandbreite)
-*   **TDP Envelope:** Nominal 105 W (davon ~30W Base-Compute, 40W GPU, 20W NPU, 15W IO/CXL)
+| Attribute | Specification |
+| :--- | :--- |
+| **Cores** | 12C / 24T Hybrid Design (P+E cores) |
+| **L3 Cache** | 192 MB (Unified, zero-latency on hit) |
+| **NPU** | 300 TOPS INT8 (local LLM inference capable) |
+| **iGPU** | 40 CUs (~PS5-class, viable for 4K gaming via XMM bandwidth) |
+| **Memory Interface** | 2× PCIe 6.0/CXL 3.0 x16 (512 GB/s aggregate bidirectional) |
+| **TDP** | 105 W (30 W compute, 40 W GPU, 20 W NPU, 15 W I/O & CXL) |
 
-***
+---
 
-*Dieses Whitepaper illustriert, wie der Übergang zu einer Host-DDR-freien Chip-Struktur einen immensen evolutionären Sprung in der Desktop-Performance, Boot-Geschwindigkeit und vor allem integrierten AI-Kapazität ermöglicht.*
+*This whitepaper demonstrates how the transition to a DDR-free host chip architecture enables an immense evolutionary leap in desktop performance, boot speed, and — most critically — integrated AI capacity.*
+
+---
+
+## Cite This Work
+
+If you reference this analysis in academic papers, patents, presentations, or derivative specifications, please use the following citation:
+
+### BibTeX
+
+```bibtex
+@techreport{leimer2026xmm_native_cpu,
+  title        = {XMM-Native CPU Architecture: DDR-Free Computing},
+  author       = {Leimer, Benjamin},
+  year         = {2026},
+  month        = {April},
+  institution  = {XMM Architecture Project},
+  type         = {Whitepaper},
+  number       = {XMM-WP-2026-002},
+  url          = {https://github.com/Luiguard/XMM-Standard/blob/main/XMM_NATIVE_CPU_ANALYSIS.md},
+  license      = {CC-BY-4.0}
+}
+```
+
+### APA 7th Edition
+
+> Leimer, B. (2026). *XMM-Native CPU Architecture: DDR-Free Computing* (Whitepaper XMM-WP-2026-002). XMM Architecture Project. https://github.com/Luiguard/XMM-Standard/blob/main/XMM_NATIVE_CPU_ANALYSIS.md
+
+### IEEE
+
+> B. Leimer, "XMM-Native CPU Architecture: DDR-Free Computing," XMM Architecture Project, Whitepaper XMM-WP-2026-002, Apr. 2026. [Online]. Available: https://github.com/Luiguard/XMM-Standard/blob/main/XMM_NATIVE_CPU_ANALYSIS.md
+
+---
+
+**© 2026 Benjamin Leimer, Vienna, Austria. Licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).** Derivative works must provide attribution to the original author and link to this repository.

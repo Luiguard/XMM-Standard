@@ -1,7 +1,11 @@
 # SPECIFICATION: XMM Architecture (eXpress Memory Module)
 
-**Version:** 0.1.0-DRAFT  
-**Author:** Benjamin Leimer (Vienna, Austria)
+> **Document ID:** XMM-WP-2026-001  
+> **Version:** 0.1.0-DRAFT  
+> **Date:** April 2026  
+> **Author:** Benjamin Leimer (Vienna, Austria)  
+> **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)  
+> **Repository:** [github.com/Luiguard/XMM-Standard](https://github.com/Luiguard/XMM-Standard)
 
 ## 1. Architectural Overview & Paradigm
 
@@ -83,3 +87,38 @@ To ensure viability in the mainstream market, the XMM architecture must address 
 ## Summary
 
 The XMM Architecture resolves the *Memory Wall* by adopting serial switching for the host interface while abstracting the wide, high-speed RAM buses to a modular add-in card. It delivers near-VRAM performance, superior thermal characteristics, and paves the way for a truly unified PC architecture.
+
+---
+
+## Cite This Work
+
+If you reference this specification in academic papers, patents, presentations, or derivative specifications, please use the following citation:
+
+### BibTeX
+
+```bibtex
+@techreport{leimer2026xmm,
+  title        = {XMM Architecture Specification (eXpress Memory Module)},
+  author       = {Leimer, Benjamin},
+  year         = {2026},
+  month        = {April},
+  institution  = {XMM Architecture Project},
+  type         = {Specification},
+  number       = {XMM-WP-2026-001},
+  version      = {0.1.0-DRAFT},
+  url          = {https://github.com/Luiguard/XMM-Standard/blob/main/SPECIFICATION.md},
+  license      = {CC-BY-4.0}
+}
+```
+
+### APA 7th Edition
+
+> Leimer, B. (2026). *XMM Architecture Specification (eXpress Memory Module)* (Specification XMM-WP-2026-001, Version 0.1.0-DRAFT). XMM Architecture Project. https://github.com/Luiguard/XMM-Standard/blob/main/SPECIFICATION.md
+
+### IEEE
+
+> B. Leimer, "XMM Architecture Specification (eXpress Memory Module)," XMM Architecture Project, Specification XMM-WP-2026-001 v0.1.0-DRAFT, Apr. 2026. [Online]. Available: https://github.com/Luiguard/XMM-Standard/blob/main/SPECIFICATION.md
+
+---
+
+**© 2026 Benjamin Leimer, Vienna, Austria. Licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).** Derivative works must provide attribution to the original author and link to this repository.
