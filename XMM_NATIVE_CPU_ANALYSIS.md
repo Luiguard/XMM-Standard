@@ -31,6 +31,32 @@ The physically liberated silicon area is architecturally reassigned, primarily t
 *   **Significantly Larger iGPU:** Current integrated GPUs suffer from the extreme bandwidth bottleneck of dual-channel DDR5 (~70 GB/s). Through the serial CXL interface of XMM modules (e.g., PCIe 6.0 x16 delivering 256 GB/s), an iGPU suddenly has the memory bandwidth of a dedicated workstation GPU. The area freed by the IMC removal permits the integration of 2–3× more Compute Units (CUs).
 *   **Scaled NPU (Local AI):** Instead of modest 40-TOPS NPUs, the processor can host dedicated tensor cores capable of performing massive matrix multiplications for LLMs directly in hardware.
 
+### Architectural Schematic: Internal Die Layout
+
+```mermaid
+graph TD
+    subgraph Traditional CPU Architecture
+        direction TB
+        C1[CPU Cores] --- L3A[Standard L3 Cache ~32MB]
+        L3A --- IG1[Basic iGPU]
+        IG1 --- IMC[Massive Integrated Memory Controller]
+        IMC --- DPHY[Parallel DDR5 PHYs]
+    end
+
+    subgraph XMM-Native Architecture
+        direction TB
+        C2[CPU Cores] --- L3B[Massive 192MB L3 Cache]
+        L3B --- IG2[Expanded iGPU - 40 CUs]
+        IG2 --- NPU[300 TOPS Dedicated AI NPU]
+        NPU --- CPHY[Compact CXL / PCIe SerDes PHYs]
+    end
+
+    style IMC fill:#ffcccc,stroke:#ff0000
+    style DPHY fill:#ffcccc,stroke:#ff0000
+    style L3B fill:#ccffcc,stroke:#00aa00
+    style NPU fill:#ccffcc,stroke:#00aa00
+```
+
 ## 3. Cost Structure Comparison: XMM-Native vs. Traditional
 
 | Parameter | Traditional Architecture (DDR5 IMC) | XMM-Native Architecture (CXL SerDes Only) | Impact on Total BOM |
@@ -56,13 +82,60 @@ Current mobile NPUs achieve approximately 45 TOPS. The limiting factor is not si
 *   **Power/Thermal Budget:** The 5–15 W saved by removing DDR PHYs from the die edges can be directly reallocated to a high-clocked NPU within the same TDP envelope.
 *   **Projection:** At the consumer level, sustained **250–400 TOPS** (INT8) becomes realistic without bandwidth starvation, enabling 70B-parameter LLM inference as a local desktop background service.
 
-## 6. Economic Advantages for Manufacturers (OEMs / Integrators)
+## 6. System Architecture Topology
+
+The removal of parallel traces allows the motherboard to act as a pure, high-speed serial backplane. Processing logic and strict timing regulations are confined physically to the XMM Add-in Cards.
+
+```mermaid
+graph TD
+    %% Define styles
+    classDef device fill:#eef,stroke:#333,stroke-width:2px;
+    classDef fabric fill:#f9f,stroke:#f66,stroke-width:2px,stroke-dasharray: 5 5;
+    classDef xmm fill:#d4edda,stroke:#28a745,stroke-width:2px;
+
+    CPU[Host CPU Root Complex]:::device
+    
+    subgraph CXL / PCIe Serial Fabric
+        LINK1((x16 SerDes Link))
+        LINK2((x16 SerDes Link))
+        LINK3((x16 SerDes Link))
+    end
+
+    CPU -->|CXL.mem| LINK1
+    CPU -->|CXL.mem| LINK2
+    CPU -->|CXL.cache| LINK3
+
+    subgraph XMM Module 1
+        OBMC1[On-Board Memory Controller]:::xmm
+        DRAM1A[(DDR6 / GDDR Dies)]:::xmm
+        DRAM1B[(DDR6 / GDDR Dies)]:::xmm
+        OBMC1 ===|256-bit Wide Local Bus| DRAM1A
+        OBMC1 ===|256-bit Wide Local Bus| DRAM1B
+    end
+
+    subgraph XMM Module 2
+        OBMC2[On-Board Memory Controller]:::xmm
+        DRAM2[(Memory Dies)]:::xmm
+        OBMC2 ===|256-bit Wide Local Bus| DRAM2
+    end
+
+    LINK1 ==> OBMC1
+    LINK2 ==> OBMC2
+
+    GPU[Dedicated GPU]:::device
+    LINK3 ==> GPU
+
+    %% Zero-copy memory access
+    GPU -.->|Zero-Copy Unified Memory Access across Fabric| OBMC1
+```
+
+## 7. Economic Advantages for Manufacturers (OEMs / Integrators)
 
 *   **Drastically Simplified Board Routing:** Without DDR memory traces, OEMs can build workstation motherboards on inexpensive 6-layer FR4 substrates, drastically reducing material costs and yield issues.
 *   **Scalability:** A single board design infrastructure can support 1, 2, 4, or 8 XMM slots simply by scaling the CXL/PCIe switch or redrivers — unlike quad-channel DDR layers, which are nearly physically impossible to route on ATX-sized boards.
 *   **Shortened Time-to-Market:** Eliminating QVL memory compatibility lists and BIOS-level memory training patches removes a major manual validation bottleneck.
 
-## 7. Reference Product Profile: XMM-Native Consumer CPU
+## 8. Reference Product Profile: XMM-Native Consumer CPU
 
 | Attribute | Specification |
 | :--- | :--- |
